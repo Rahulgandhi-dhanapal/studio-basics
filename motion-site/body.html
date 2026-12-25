@@ -1,0 +1,134 @@
+<main style="padding-top:0">
+<section class="panel" id="analyze">
+<h2>🔍 Learn from another video</h2>
+<p>Saw a YouTube video with editing you love? Claude can study its <b>style</b> (not its topic) and add what it finds to this library.</p>
+<ol>
+<li>Copy the request below and send it to Claude in chat. Put the video link in the brackets.</li>
+<li>Claude goes through the video step by step and sends you a block of JSON.</li>
+<li>Paste that JSON here and press <b>Add to My finds</b>. New items appear in the library with a <span class="src">My finds</span> tag.</li>
+</ol>
+<p class="note">Honest note: this page cannot open videos by itself. Claude does the watching in chat. If Claude cannot open the link, upload the video file or a screen recording to the chat. Claude will then cut it into frames and study them.</p>
+<div class="btns"><button class="pri" id="cpA">Copy video analysis request</button><button class="ghost" id="showA">Show it</button></div>
+<h3 style="margin:16px 0 4px;font-size:16px">Paste Claude's result here</h3>
+<textarea id="imp" placeholder='[{"name":"…","cat":"Text","moments":["Make a point"],"pos":"center","len":"2 seconds","desc":"…","when":"…","details":["…"],"time":"0:42","url":"https://youtu.be/…"}]'></textarea>
+<div class="btns"><button class="pri" id="add">Add to My finds</button><button class="ghost" id="clr">Remove all My finds</button><span class="note" id="impmsg"></span></div>
+</section>
+</main>
+<script>
+const MOMENTS=["Start of video","Introduce someone","Make a point","Show numbers","Change scene","Ask to subscribe","End of video","Add mood"];
+const CATS=["Text","Titles","Transitions","Callouts","Numbers","Social","Background","Camera"];
+const ZONES={center:[25,35,50,30],"lower-left":[4,62,50,24],"lower-center":[20,70,60,20],top:[10,8,80,22],full:[0,0,100,100],"corner":[70,60,26,32],"top-corner":[66,8,30,24],"behind":[10,15,80,60],"point":[20,20,60,60]};
+const ZTXT={center:"Middle of the screen","lower-left":"Bottom left, above the safe edge","lower-center":"Bottom middle",top:"Top of the screen",full:"Covers the whole frame",corner:"Bottom right corner","top-corner":"Top right corner",behind:"Behind the main person or object (needs the person cut out as a separate layer)",point:"Next to the thing you want people to look at"};
+const I=(n,c,m,pos,len,desc,when,det,html,cls)=>({id:n.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name:n,cat:c,moments:m,pos,len,desc,when,details:det,html,cls:cls||""});
+const wd=s=>s.split(" ").map((w,i)=>`<b style="--i:${i}">${w}</b>`).join("");
+const lt=s=>[...s].map((l,i)=>`<b style="--i:${i}">${l==" "?"&nbsp;":l}</b>`).join("");
+const pts=()=>{let h="";const cs=["#ffcc33","#4cc9f0","#f72585","#fff"];for(let i=0;i<18;i++){h+=`<i style="--x:${(i*37)%100};--s:${1+(i*7)%4};--d:${4+(i*3)%5};--t:${(i*5)%7};--c:${cs[i%4]}"></i>`}return h};
+const TXT=["Text","Words appear and move on screen"];
+const ITEMS=[
+I("Typewriter","Text",["Start of video","Make a point"],"center","2 to 4 seconds","Letters appear one by one, like someone typing, with a blinking line at the end.","Open a story, show a quote, or reveal a secret slowly.",["Exact text","Speed (letters per second)","Font style (code look or normal)","Does it delete at the end?"],`<div class="c"><div class="tw"><span>Hello, friends!</span></div></div>`),
+I("Fade up text","Text",["Start of video","Make a point"],"center","2 seconds","Text floats up a little while it fades in. Clean and calm.","Main title, a key sentence, or a quote.",["Exact text and which words get a color","Direction (up or down)","How long it stays on screen"],`<div class="c"><div class="big fu"><b>Big</b><b>Idea</b></div></div>`),
+I("Word by word pop","Text",["Make a point","Start of video"],"center","2 to 3 seconds","Each word jumps in with a small bounce, timed to your voice.","Match fast speech. Great for hooks and key phrases.",["Sentence","Time each word should appear (or 'match my voice')","Which words get a color or bigger size"],`<div class="c"><div class="big wp" style="font-size:9cqw">${wd("Watch this now")}</div></div>`),
+I("Glitch text","Text",["Start of video","Add mood"],"center","1 to 2 seconds","Text shakes and splits into red and blue copies for a moment, like a broken screen.","Tech, gaming, scary or shocking moments.",["Text","How strong the shake is","How often it glitches"],`<div class="c"><div class="big gl" data-t="ERROR">ERROR</div></div>`),
+I("Neon glow","Text",["Add mood","Start of video"],"center","Loops","Text glows like a neon sign and flickers a little.","Night, music, gaming or city videos.",["Text","Glow color","Flicker: none, light or strong"],`<div class="c"><div class="big neon">NIGHT</div></div>`),
+I("Bouncy letters","Text",["Add mood","Make a point"],"center","2 seconds","Letters hop up and down one after another, like a wave.","Fun, kids, cooking or friendly topics.",["Text","Wave speed","Colors"],`<div class="c"><div class="big bn">${lt("HAPPY")}</div></div>`),
+I("Text reveal from a line","Text",["Start of video","Make a point"],"center","2 seconds","Text slides up from behind an invisible line, then a thin line draws under it.","Clean, modern titles and section names.",["Text","Line color","Slide direction"],`<div class="c"><div><div class="big rv" style="text-align:center"><span>Reveal</span></div><div class="rvl"></div></div></div>`),
+I("Text behind the person","Text",["Make a point","Start of video"],"behind","3 to 6 seconds","Big words fly across the screen behind the speaker. The person stays in front of the words, so it looks 3D.","Intro hook, a big keyword while you talk, or a trailer feel.",["Text and its size","Direction and speed (for example, right to left, 4 seconds)","Start and end time in the clip","Layers: the person must be cut out (use 'remove background' or a mask)","Text color and any outline or shadow"],`<div class="bhdw"><b>BEHIND</b></div><div class="who"></div>`),
+I("Lower third","Titles",["Introduce someone"],"lower-left","4 seconds","A bar slides in at the bottom left with a name and a small job title, then slides out.","The first time a person speaks, or to name a place or a product.",["Name","Small line under the name","Colors and bar style","Time in and time out"],`<div class="lt"><i></i><div><b>Alex Rivera</b><small>FOUNDER</small></div></div>`),
+I("Title card with line","Titles",["Start of video","Change scene"],"center","3 to 4 seconds","A big title appears, a line grows under it, and a small subtitle fades in.","Video title or the start of a big part.",["Title","Subtitle","Line color","Background (plain, image or video)"],`<div class="c tl"><div><div class="big">TITLE</div><div class="ln"></div><small>SUBTITLE HERE</small></div></div>`),
+I("Split title","Titles",["Start of video","Change scene"],"center","2 to 3 seconds","Two lines of text slide in from opposite sides and meet in the middle.","Strong, fast intros and versus videos.",["Line 1 text","Line 2 text","Colors","Speed"],`<div class="c"><div class="big sp"><div>FAST</div><div>FUTURE</div></div></div>`),
+I("Chapter number","Titles",["Change scene"],"center","3 seconds","A big outlined number pops in with the chapter name next to it.","Start of each part in a list or tutorial video.",["Number","Chapter name","Outline color"],`<div class="c"><div class="chp"><div class="n">01</div><div><small>PART</small><b>The Basics</b></div></div></div>`),
+I("Dip to black","Transitions",["Change scene","End of video"],"full","1 second","The screen fades to black and then fades into the next scene.","Time passing, a calm ending, or a serious change.",["Fade length","Hold on black? (how long)","Color (black or white)"],`<div class="sceneA">Scene 1</div><div class="sceneB dip">Scene 2</div><div class="ov"></div>`,"dip"),
+I("Wipe","Transitions",["Change scene"],"full","0.5 to 1 second","The next scene is pushed in like a curtain moving across the screen.","Moving between topics in a neat way.",["Direction","Speed","Edge: sharp or soft"],`<div class="sceneA">Scene 1</div><div class="sceneB">Scene 2</div>`,"wipe"),
+I("Slide push","Transitions",["Change scene"],"full","0.5 second","Both scenes slide together, the old one out and the new one in.","Fast, modern scene changes.",["Direction","Speed and easing (slow end looks smooth)"],`<div class="sceneA">Scene 1</div><div class="sceneB">Scene 2</div>`,"push"),
+I("Zoom transition","Transitions",["Change scene"],"full","0.5 to 1 second","The first scene zooms in very fast and the next scene zooms out into place.","Energy, jumping into a new place, vlogs.",["Zoom speed","Add motion blur? yes or no","Which point to zoom into"],`<div class="sceneA">Scene 1</div><div class="sceneB">Scene 2</div>`,"zoomt"),
+I("Circle iris","Transitions",["Change scene"],"full","1 second","A circle opens (or closes) from the middle to show the next scene.","Playful, cartoon or retro style.",["Open or close","Center point","Speed"],`<div class="sceneA">Scene 1</div><div class="sceneB">Scene 2</div>`,"iris"),
+I("Flash cut","Transitions",["Change scene","Make a point"],"full","0.2 second","A quick white flash covers the cut between two scenes.","Big hits, beat drops, shock moments.",["Flash color","Flash length","Sound to match (whoosh or hit)"],`<div class="sceneA">Scene 1</div><div class="sceneB">Scene 2</div><div class="ov"></div>`,"flash"),
+I("Pointing arrow","Callouts",["Make a point"],"point","2 to 4 seconds","An arrow bounces and points to something on the screen.","Show where to look: a button, a part of a picture.",["Where it points (in words or pixels)","Arrow style and color","Start and end time"],`<div class="box">Look here</div><div class="arrow">➜</div>`),
+I("Draw a circle","Callouts",["Make a point"],"point","1.5 seconds","A hand-drawn circle draws itself around a word or thing.","Highlight one important thing.",["What to circle","Color and line thickness","Draw speed"],`<div class="c"><div class="word">LOOK</div></div><svg class="d" viewBox="0 0 160 90"><path class="dr" style="--l:330" pathLength="330" d="M112 28C100 12 52 12 44 34C38 56 70 72 104 64C128 58 124 36 98 24"/></svg>`),
+I("Underline draw","Callouts",["Make a point"],"center","1 second","A line draws itself under important words.","Stress one word in a sentence.",["The word","Line color and style (straight, wavy)","Time to appear"],`<div class="c"><div class="ul">Important</div></div>`),
+I("Marker highlight","Callouts",["Make a point"],"center","1.5 seconds","A yellow highlighter swipes across text, like marking a book.","Show key words in notes, lists and quotes.",["Text to highlight","Marker color","Swipe speed"],`<div class="c"><div class="mk" style="color:#111">Key word</div></div>`),
+I("Pop badge","Callouts",["Make a point","Ask to subscribe"],"top-corner","2 to 3 seconds","A small round tag pops in with a bounce and a tilt, like 'NEW!' or 'FREE'.","Mark an offer, a new thing or a big claim.",["Badge text","Color","Where it sits"],`<div class="bdg">NEW!</div>`),
+I("Speech bubble","Callouts",["Make a point","Introduce someone"],"point","2 to 3 seconds","A comic speech bubble pops up near a person or thing with a short line.","Jokes, thoughts, and quick comments.",["Bubble text","Which side of the person","Time in and out"],`<div class="fig">🙂</div><div class="bubble">Wait, what?</div>`),
+I("Number counter","Numbers",["Show numbers"],"center","2 to 3 seconds","A number counts up fast and slows down at the end.","Views, money, scores, any big number.",["Start and end number","Unit or symbol","Duration","Color"],`<div class="c cntw"><div><div class="cnt"></div><small>VIEWS</small></div></div>`),
+I("Progress bar","Numbers",["Show numbers","Make a point"],"lower-center","3 seconds","A bar fills from empty to full. Good for steps and loading.","Show how much is done, or build waiting feeling.",["Label","Target percent","Colors","Duration"],`<div class="c"><div class="pwrap"><div>Loading…</div><div class="pbar"><i></i></div></div></div>`),
+I("Growing bar chart","Numbers",["Show numbers"],"center","3 seconds","Bars grow up from the bottom one by one to compare values.","Comparing results, sales or ranks.",["Labels and values","Which bar is the winner (different color)","Order and speed"],`<div class="bars"><i style="--i:0;height:40%"></i><i style="--i:1;height:65%"></i><i style="--i:2;height:90%"></i><i style="--i:3;height:55%"></i></div>`),
+I("Ring percent","Numbers",["Show numbers"],"center","2 to 3 seconds","A circle fills up while the percent number counts up in the middle.","One strong stat, like '75% of people…'.",["Percent","Label under it","Ring color"],`<div class="c"><div class="rg"><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="42"/><circle class="v" cx="50" cy="50" r="42" pathLength="264" style="stroke-dasharray:264"/></svg><b></b></div></div>`),
+I("Countdown 3-2-1","Numbers",["Start of video","Change scene"],"center","3 seconds","Big numbers pop in one at a time: 3, 2, 1.","Before a reveal, a challenge or a start.",["Start number","Seconds per number","Sound for each beat"],`<div class="cd"><b>3</b><b>2</b><b>1</b></div>`),
+I("Subscribe button click","Social",["Ask to subscribe","End of video"],"lower-center","3 to 4 seconds","A red Subscribe button gets clicked by a pointer, turns gray, and a bell rings.","Middle or end of a video when you ask people to subscribe.",["Your channel name (if shown)","Position on screen","Style: flat or 3D","Sound: click and ding"],`<div class="c"><div class="sub"><div class="sbtn"><span>Subscribe</span><span>Subscribed</span></div><div class="bl">🔔</div></div></div><div class="cur">👆</div>`),
+I("Like button pop","Social",["Ask to subscribe","Make a point"],"corner","2 seconds","A thumbs up jumps, a ring bursts out, and the like count goes up.","Remind people to like, near the end of a good part.",["Position","Count shown","Sound"],`<div class="c"><div class="lk"><span>👍</span></div></div>`),
+I("Gradient flow","Background",["Add mood","Start of video"],"full","Loops","Soft colors slowly move and mix behind your text.","Behind titles, quotes or when there is no footage.",["2 to 4 colors","Speed","Soft or high contrast"],`<div class="gradbg"></div><div>Colorful</div>`),
+I("Floating particles","Background",["Add mood","Start of video"],"full","Loops","Small dots float upwards slowly, like dust or bubbles.","Calm, dreamy or magic feeling.",["Dot size and color","Direction and speed","How many"],`<div class="pt">${pts()}</div><div>Dreamy</div>`),
+I("Moving grid","Background",["Add mood","Start of video"],"full","Loops","A thin grid slides past slowly. Looks like tech and data.","Tech, coding, AI and science videos.",["Grid color","Speed and direction","Flat or 3D tilt"],`<div class="grd"></div><div>TECH</div>`),
+I("Slow zoom (Ken Burns)","Camera",["Add mood","Make a point"],"full","5 to 10 seconds","A still picture or clip slowly zooms in or drifts, so it never feels stuck.","Photos, long talking parts, and old pictures.",["Zoom in or out","How much (for example 120%)","Which point to move toward"],`<div class="kb"><i></i><u></u></div><div></div>`),
+I("Screen shake","Camera",["Make a point"],"full","0.5 second","The whole picture shakes for a moment, like a hit.","Impact: a drop, a bang, or a big reveal.",["Strength","Length","Sound hit to match"],`<div class="sh sceneA" style="position:absolute;inset:0"><b>BOOM</b></div>`)
+];
+let MINE=[];try{MINE=JSON.parse(localStorage.getItem("mgl-mine")||"[]")}catch(e){}
+const S={m:null,c:null,q:""};
+const $=id=>document.getElementById(id);
+function promptFor(it){
+ const z=ZTXT[it.pos]||it.posText||"[say where on the screen]";
+ const det=(it.details||[]).map(d=>"- "+d+": [your answer]").join("\n");
+ return `Make a "${it.name}" motion graphic for my video.
+
+What it looks like: ${it.desc}
+Where in the frame: ${z}
+How long: about ${it.len}
+Use it when: ${it.when}
+
+Please ask me for anything missing. These are the details I should give you:
+${det}
+
+Make it for: [my editor, for example CapCut, Premiere, After Effects, DaVinci, or "a transparent video I can drop on top"]
+Video size and speed: [for example 1920x1080, 30 fps]${it.url?`\n\nI saw this in: ${it.url}${it.time?" at "+it.time:""}`:""}`;
+}
+function mapHTML(pos){const z=ZONES[pos]||ZONES.center;return `<div class="map"><i style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%"></i></div>`}
+function allItems(){return MINE.map(x=>({...x,mine:1,id:"m-"+x.name})).concat(ITEMS)}
+function stageFor(it){
+ if(it.mine)return `<div class="stage"><div class="mine c"><div><b>${esc(it.name)}</b><small>${esc(it.time?("From video at "+it.time):"From a video you studied")}</small></div></div></div>`;
+ return `<div class="stage ${it.cls}">${it.html}</div>`}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function render(){
+ const q=S.q.toLowerCase().trim();
+ const list=allItems().filter(it=>(!S.m||(it.moments||[]).includes(S.m))&&(!S.c||(it.mine?"My finds":it.cat)===S.c||(S.c!=="My finds"&&it.cat===S.c))&&(!q||[it.name,it.cat,it.desc,it.when,(it.moments||[]).join(" ")].join(" ").toLowerCase().includes(q)));
+ $("count").textContent=list.length+" motion graphic"+(list.length==1?"":"s");
+ $("grid").innerHTML=list.length?list.map(it=>`<article class="card"><div>${stageFor(it)}</div><div class="info"><div class="cat">${it.mine?"My finds · ":""}${esc(it.cat)}</div><h3>${esc(it.name)}</h3><p>${esc(it.desc)}</p><p><em>Use it:</em> ${esc(it.when)}</p><div class="meta">${mapHTML(it.pos)}<small>Where: ${esc((ZTXT[it.pos]||it.pos||"").split(" (")[0])}<br>Length: ${esc(it.len)}</small></div>${it.url?`<p class="src">Source: ${esc(it.url)}</p>`:""}<button class="copy" data-id="${esc(it.id)}">Copy prompt for Claude</button></div></article>`).join(""):`<div class="empty">Nothing found. Try another word or clear the filters.</div>`;
+}
+function chips(el,arr,key,extra){el.innerHTML="<b>"+(key=="m"?"When":"Type")+"</b>";const mk=(t,v)=>{const b=document.createElement("button");b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",S[key]===v);b.onclick=()=>{S[key]=v;[...el.querySelectorAll(".chip")].forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");render()};el.appendChild(b)};mk("All",null);arr.forEach(a=>mk(a,a))}
+chips($("moments"),MOMENTS,"m");
+function cats(){chips($("cats"),CATS.concat(MINE.length?["My finds"]:[]),"c")}
+cats();
+$("q").oninput=e=>{S.q=e.target.value;render()};
+$("pause").onclick=e=>{const p=document.body.classList.toggle("paused");e.target.setAttribute("aria-pressed",p);e.target.textContent=p?"▶ Play":"⏸ Pause"};
+async function copy(t,btn){
+ try{await navigator.clipboard.writeText(t);if(btn){const o=btn.textContent;btn.classList.add("ok");btn.textContent="Copied ✓";setTimeout(()=>{btn.classList.remove("ok");btn.textContent=o},1400)}}
+ catch(e){$("dtxt").textContent=t;$("dlg").showModal()}}
+$("grid").onclick=e=>{const b=e.target.closest(".copy");if(!b)return;const it=allItems().find(x=>x.id===b.dataset.id);if(it)copy(promptFor(it),b)};
+const ANALYZE=`Here is a YouTube video whose EDITING STYLE I like: [paste the video link here]
+
+Study how it is edited, not what it is about. Go through the video step by step (look at a frame every 1 to 2 seconds, and at every cut). Find:
+1. Every motion graphic: text animations, lower thirds, callouts, counters, subscribe prompts, backgrounds.
+2. Every transition and camera move (zooms, shakes, wipes, flashes).
+3. The pacing: average shot length, cuts per minute, and how the first 5 seconds hook the viewer.
+4. Small tricks: sound effects on cuts, text placed behind the speaker, speed ramps, captions style.
+
+For each one, give: a name, the time it appears, where in the frame, how long, how it moves (start, middle, end), layers, speed and easing, and the details I must give you to recreate it.
+
+Then return everything as JSON so I can paste it into my Motion Graphics Library ("My finds"). Use this format, one object per item:
+[{"name":"","cat":"Text | Titles | Transitions | Callouts | Numbers | Social | Background | Camera","moments":["Start of video"],"pos":"center | lower-left | lower-center | top | full | corner | top-corner | behind | point","len":"2 seconds","desc":"what it looks like, in simple words","when":"when to use it","details":["detail I must give to recreate it"],"time":"0:42","url":"the video link"}]
+
+If you cannot open the link, tell me, and I will upload the video file instead.`;
+$("cpA").onclick=e=>copy(ANALYZE,e.target);
+$("showA").onclick=()=>{$("dtxt").textContent=ANALYZE;$("dlg").showModal()};
+$("add").onclick=()=>{
+ const m=$("impmsg");let d;
+ try{d=JSON.parse($("imp").value.trim().replace(/^```(json)?|```$/g,""))}catch(e){m.textContent="That is not valid JSON. Paste exactly what Claude sent.";return}
+ if(!Array.isArray(d))d=[d];
+ const ok=d.filter(x=>x&&typeof x.name==="string"&&x.name).map(x=>({name:x.name.slice(0,80),cat:CATS.includes(x.cat)?x.cat:"Text",moments:(x.moments||[]).filter(y=>MOMENTS.includes(y)),pos:ZONES[x.pos]?x.pos:"center",len:String(x.len||"a few seconds").slice(0,40),desc:String(x.desc||"").slice(0,400),when:String(x.when||"").slice(0,300),details:(Array.isArray(x.details)?x.details:[]).map(String).slice(0,10),time:String(x.time||"").slice(0,12),url:/^https?:\/\//.test(x.url||"")?String(x.url).slice(0,120):""}));
+ if(!ok.length){m.textContent="No items found in that text.";return}
+ MINE=MINE.filter(a=>!ok.some(b=>b.name===a.name)).concat(ok);
+ try{localStorage.setItem("mgl-mine",JSON.stringify(MINE))}catch(e){}
+ $("imp").value="";m.textContent=ok.length+" added. Open the 'My finds' filter.";cats();render()};
+$("clr").onclick=()=>{MINE=[];try{localStorage.removeItem("mgl-mine")}catch(e){}S.c=null;cats();render();$("impmsg").textContent="Cleared."};
+render();
+</script>
+</body></html>
