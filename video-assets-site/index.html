@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Market - free animations for your videos</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tools.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap topin">
+    <a class="logo" href="#" id="home">Motion<span>Market</span></a>
+    <nav>
+      <a href="#browse" id="navBrowse">Browse</a>
+      <button id="navSaved" class="navbtn">♥ My list <span id="savedN">0</span></button>
+      <a href="#tools">Tools and repos</a>
+      <a href="#analyze">Add from a video</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <h1>Animations and editing styles for your YouTube videos</h1>
+    <p>Find a style you like. Press <b>Get</b>. Copy the prompt or download the file. All free.</p>
+    <div class="bigsearch"><input id="q" type="search" placeholder="Search: title, arrow, subscribe, zoom…" autocomplete="off"><button class="btn pri" id="go">Search</button></div>
+  </div>
+</section>
+
+<main class="wrap" id="browse">
+  <h2 class="sec">Categories</h2>
+  <div class="cattiles" id="tiles"></div>
+
+  <div class="toolbar">
+    <div class="count" id="count"></div>
+    <label>When do you need it?
+      <select id="when"></select>
+    </label>
+    <label>Sort
+      <select id="sort"><option value="def">Popular first</option><option value="az">A to Z</option></select>
+    </label>
+    <button class="btn ghost" id="pause" aria-pressed="false">⏸ Pause previews</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="savedbar" id="savedbar" hidden>
+    <b>Your list</b> <span id="savedtxt"></span>
+    <button class="btn pri" id="dlList">Download all prompts (.txt)</button>
+    <button class="btn ghost" id="clrList">Clear list</button>
+  </div>
+
+  <section class="toolsec" id="tools">
+    <h2 class="sec">🧰 Tools and repos from a video</h2>
+    <p class="lead">From the video <a href="https://www.youtube.com/watch?v=zFlbP6Joh2k" target="_blank" rel="noopener noreferrer">10 Github Repos To 10x Your AI Video Editing</a> by Matt Penny. These are tools that run on your computer or inside Claude Code. They make or edit the video for you. Each card shows an example of what the tool does. Press <b>Copy install prompt</b> and paste it into Claude Code.</p>
+    <div class="grid" id="toolgrid"></div>
+    <h2 class="sec" style="margin-top:34px">🎞 20 repos for motion graphics</h2>
+    <p class="lead">From the video <a href="https://www.youtube.com/watch?v=VpCU79z9E6M" target="_blank" rel="noopener noreferrer">20 Repos To 20x Your AI Motion Graphics</a> by Matt Penny. These make animations, 3D, and graphics look better. Press <b>Copy install prompt</b> and paste it into Claude Code (or your AI tool).</p>
+    <div class="grid" id="toolgrid2"></div>
+    <h2 class="sec" style="margin-top:34px">🧭 AI editing helpers</h2>
+    <p class="lead">From the <a href="https://walidboulanouar.github.io/freefall/" target="_blank" rel="noopener noreferrer">Freefall</a> page and the video <a href="https://www.youtube.com/watch?v=DT1e-Fo5SIU" target="_blank" rel="noopener noreferrer">This New FREE AI Editor Fixes Everything</a> by Jad M.H. These are about the way you work with AI when you edit: a free app, free local AI, and editing style folders.</p>
+    <div class="grid" id="toolgrid3"></div>
+    <h2 class="sec" style="margin-top:34px">🛠 12 free tools for AI video editing</h2>
+    <p class="lead">From the video <a href="https://www.youtube.com/watch?v=vvGdsaCJWgA" target="_blank" rel="noopener noreferrer">12 Free Tools That Make AI INSANE at Video Editing</a> by Payton Bilodeau. HyperFrames and REA Video from this video are in the cards above. Here are the rest.</p>
+    <div class="grid" id="toolgrid4"></div>
+    <h3>Smaller tools from the same video</h3>
+    <div class="minis" id="more4"></div>
+    <h3>More motion graphics repos (from the Motion Graphics skill list)</h3>
+    <div class="minis" id="more"></div>
+  </section>
+
+  <section class="panel" id="analyze">
+    <h2>🔍 Add styles from another video</h2>
+    <p>Saw a YouTube video with editing you love? Claude can study its <b>style</b> (not its topic) and send you items to add here.</p>
+    <ol>
+      <li>Paste the YouTube link in the box below and press <b>Copy request with my link</b>.</li>
+      <li>Paste that into your chat with Claude. The link is already inside the request.</li>
+      <li>Claude studies the video and sends you a block of JSON.</li>
+      <li>Paste the JSON here and press <b>Add to My finds</b>. New items show up in the <b>My finds</b> category.</li>
+    </ol>
+    <p class="note">This page cannot open videos by itself. Claude does the watching in chat. If Claude cannot open the link, upload the video file to the chat.</p>
+    <div class="bigsearch" style="max-width:none;margin-top:12px"><input id="vlink" type="url" placeholder="Paste the YouTube link here, for example https://youtu.be/…" autocomplete="off"></div>
+    <div class="btns"><button class="btn pri" id="cpA">Copy request with my link</button><button class="btn ghost" id="showA">Show the request</button><span class="note" id="vmsg"></span></div>
+    <h3>Paste Claude's result here</h3>
+    <textarea id="imp" placeholder='[{"name":"…","cat":"Text","moments":["Make a point"],"pos":"center","len":"2 seconds","desc":"…","when":"…","details":["…"],"time":"0:42","url":"https://youtu.be/…"}]'></textarea>
+    <div class="btns"><button class="btn pri" id="add">Add to My finds</button><button class="btn ghost" id="clr">Remove all My finds</button><span class="note" id="impmsg"></span></div>
+  </section>
+</main>
+
+<footer class="wrap foot">Motion Market · runs on your computer · no sign-in, no internet needed</footer>
+
+<!-- Get dialog -->
+<dialog id="get">
+  <button class="x" id="getX" aria-label="Close">✕</button>
+  <div id="getBody"></div>
+</dialog>
+<dialog id="dlg"><p>Copy this text:</p><pre id="dtxt"></pre><button class="btn ghost" id="dlgX">Close</button></dialog>
+
+<script src="previews.js"></script>
+<script src="items.js"></script>
+<script src="app.js"></script>
+<script src="tools.js"></script>
+<script src="tools20.js"></script>
+<script src="tools3.js"></script>
+<script src="tools4.js"></script>\n<script src="tools-ui.js"></script>
+</body>
+</html>
