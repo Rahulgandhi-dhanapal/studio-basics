@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Graphics Library</title>
+<meta name="claude:search" content="A browsable library of common video motion graphics such as lower thirds, text reveals, transitions, counters and subscribe buttons. Each item has a live animated preview, a simple description, where to place it in the frame, and a copyable prompt. Filter by category or by the moment in a video. Useful for YouTube editors; like a motion design cheat sheet.">
+<style>
+:root{--bg:#0e1015;--card:#171a22;--line:#272b37;--txt:#eef0f5;--mut:#9aa1b2;--acc:#ffcc33;--acc2:#4cc9f0;--pink:#f72585}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:28px 20px 8px;max-width:1200px;margin:auto}
+h1{margin:0;font-size:clamp(26px,5vw,38px);letter-spacing:-.5px}
+h1 span{color:var(--acc)}
+.sub{color:var(--mut);margin:6px 0 0;max-width:640px}
+.bar{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,transparent);padding:12px 20px 10px;max-width:1200px;margin:auto}
+.search{display:flex;gap:10px}
+input[type=search]{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:12px 14px;font-size:16px}
+input[type=search]:focus{outline:2px solid var(--acc);border-color:transparent}
+button{font:inherit;cursor:pointer}
+.ghost{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:0 14px}
+.row{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;align-items:center;scrollbar-width:thin}
+.row b{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;margin-right:2px}
+.chip{white-space:nowrap;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:99px;padding:6px 13px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+main{max-width:1200px;margin:auto;padding:8px 20px 60px}
+.count{color:var(--mut);font-size:14px;margin:8px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.stage{position:relative;aspect-ratio:16/9;overflow:hidden;background:radial-gradient(circle at 30% 20%,#2a3350,#10131c 70%);container-type:inline-size;font-family:Inter,system-ui,sans-serif;color:#fff}
+.stage *{box-sizing:border-box}
+.info{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.info h3{margin:0;font-size:18px}
+.cat{font-size:12px;color:var(--acc2);text-transform:uppercase;letter-spacing:.08em}
+.info p{margin:0;color:#cfd3de;font-size:15px}
+.info p em{font-style:normal;color:var(--acc);font-weight:600}
+.meta{display:flex;gap:12px;align-items:center;margin-top:2px}
+.map{width:64px;aspect-ratio:16/9;border:1px solid #4a5063;border-radius:4px;position:relative;flex:none;background:#0b0d12}
+.map i{position:absolute;background:var(--acc);opacity:.85;border-radius:2px}
+.meta small{color:var(--mut);font-size:13px;line-height:1.3}
+.copy{margin-top:auto;background:transparent;border:1px solid var(--acc);color:var(--acc);border-radius:10px;padding:9px;font-weight:600}
+.copy:hover{background:var(--acc);color:#111}
+.copy.ok{background:#2fbf71;border-color:#2fbf71;color:#07140d}
+.empty{text-align:center;color:var(--mut);padding:50px 0}
+.paused .stage *,.paused .stage *::before,.paused .stage *::after{animation-play-state:paused!important}
+.tip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:#cfd3de;font-size:15px;margin-top:14px}
+.tip b{color:var(--acc)}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;max-width:560px;width:calc(100% - 32px)}
+dialog::backdrop{background:#000a}
+dialog pre{white-space:pre-wrap;background:#0b0d12;border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,monospace;user-select:all}
+/* ---------- previews ---------- */
+.c{position:absolute;inset:0;display:grid;place-items:center}
+.big{font-weight:800;font-size:11cqw;letter-spacing:-.02em;line-height:1}
+.mid{font-weight:700;font-size:7cqw}
+@keyframes type{0%{width:0}55%,88%{width:15ch}100%{width:0}}
+.tw{font:700 6.2cqw ui-monospace,Menlo,monospace}.tw span{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom;border-right:.12em solid var(--acc);width:0;animation:type 4s steps(15) infinite}
+@keyframes fu{0%,5%{opacity:0;transform:translateY(60%)}25%,80%{opacity:1;transform:none}95%,100%{opacity:0;transform:translateY(-30%)}}
+.fu b{display:block;animation:fu 3.6s cubic-bezier(.2,.8,.2,1) infinite;text-align:center}.fu b:nth-child(2){animation-delay:.25s;color:var(--acc)}
+@keyframes pop{0%,4%{transform:scale(0)}14%{transform:scale(1.25)}22%,80%{transform:scale(1)}92%,100%{transform:scale(0)}}
+.wp{display:flex;gap:2cqw;flex-wrap:wrap;justify-content:center}.wp b{display:inline-block;animation:pop 3.6s infinite;animation-delay:calc(var(--i)*.22s)}.wp b:nth-child(2){color:var(--acc2)}.wp b:nth-child(3){color:var(--pink)}
+.gl{position:relative;font-family:ui-monospace,monospace}.gl::before,.gl::after{content:attr(data-t);position:absolute;left:0;top:0;width:100%}
+.gl::before{color:#0ff;animation:g1 2.4s infinite steps(1)}.gl::after{color:#f0f;animation:g2 2.4s infinite steps(1)}
+@keyframes g1{0%,70%{clip-path:inset(0 0 100% 0);transform:none}72%{clip-path:inset(10% 0 60% 0);transform:translate(-4%,0)}78%{clip-path:inset(60% 0 10% 0);transform:translate(3%,0)}84%,100%{clip-path:inset(0 0 100% 0)}}
+@keyframes g2{0%,72%{clip-path:inset(0 0 100% 0)}74%{clip-path:inset(50% 0 20% 0);transform:translate(4%,0)}80%{clip-path:inset(20% 0 55% 0);transform:translate(-3%,0)}86%,100%{clip-path:inset(0 0 100% 0)}}
+@keyframes neon{0%,100%{text-shadow:0 0 .1em #fff,0 0 .3em var(--pink),0 0 .8em var(--pink),0 0 1.5em var(--pink);opacity:1}45%{opacity:.9}50%{opacity:.4;text-shadow:none}55%{opacity:1}70%{text-shadow:0 0 .05em #fff,0 0 .15em var(--pink)}}
+.neon{animation:neon 3s infinite;color:#ffe3f0}
+@keyframes bn{0%,50%,100%{transform:translateY(0)}20%{transform:translateY(-.5em) scale(1.1,.9)}35%{transform:translateY(0) scale(1.15,.85)}}
+.bn b{display:inline-block;animation:bn 2.2s infinite;animation-delay:calc(var(--i)*.09s)}
+@keyframes rv{0%,8%{transform:translateY(105%)}28%,78%{transform:none}95%,100%{transform:translateY(-105%)}}
+@keyframes ln{0%,5%{transform:scaleX(0)}25%,78%{transform:scaleX(1)}95%,100%{transform:scaleX(0);transform-origin:right}}
+.rv{overflow:hidden;padding:.1em .2em}.rv span{display:block;animation:rv 3.6s cubic-bezier(.7,0,.2,1) infinite}
+.rvl{height:.5cqw;width:30cqw;background:var(--acc);margin:1.5cqw auto 0;transform-origin:left;animation:ln 3.6s infinite}
+@keyframes lt{0%,5%{transform:translateX(-110%)}22%,75%{transform:none}92%,100%{transform:translateX(-110%)}}
+@keyframes lt2{0%,12%{clip-path:inset(0 100% 0 0)}30%,75%{clip-path:inset(0)}90%,100%{clip-path:inset(0 100% 0 0)}}
+.lt{position:absolute;left:0;bottom:12cqw;display:flex;animation:lt 4s cubic-bezier(.2,.8,.2,1) infinite}
+.lt i{width:1.6cqw;background:var(--acc)}.lt div{background:#000c;padding:1.6cqw 3cqw 1.6cqw 2cqw;animation:lt2 4s infinite}
+.lt b{display:block;font-size:4.4cqw}.lt small{font-size:2.8cqw;color:var(--acc)}
+.tl{text-align:center}.tl .big{animation:fu2 4s infinite}
+@keyframes fu2{0%,5%{opacity:0;letter-spacing:.3em}25%,80%{opacity:1;letter-spacing:-.02em}95%,100%{opacity:0}}
+.tl .ln{height:.7cqw;background:var(--acc2);margin:2cqw auto 0;width:0;animation:wd 4s infinite}
+@keyframes wd{0%,15%{width:0}38%,80%{width:45cqw}95%,100%{width:0}}
+.tl small{display:block;margin-top:2cqw;font-size:3cqw;color:#c7cde0;animation:fu2 4s .3s infinite;letter-spacing:.2em}
+@keyframes sl{0%,5%{transform:translateX(-120%)}25%,78%{transform:none}95%,100%{transform:translateX(-120%)}}
+@keyframes sr{0%,5%{transform:translateX(120%)}25%,78%{transform:none}95%,100%{transform:translateX(120%)}}
+.sp div{animation:sl 3.6s cubic-bezier(.2,.8,.2,1) infinite}.sp div+div{animation-name:sr;color:var(--acc)}
+.chp{display:flex;align-items:center;gap:3cqw}.chp .n{font-size:22cqw;font-weight:900;color:transparent;-webkit-text-stroke:.5cqw var(--acc);line-height:.9;animation:pop 4s infinite}
+.chp small{display:block;font-size:2.6cqw;letter-spacing:.3em;color:var(--mut)}.chp b{font-size:6cqw;animation:fu2 4s .2s infinite;display:block}
+.sceneA,.sceneB{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:8cqw}
+.sceneA{background:linear-gradient(135deg,#3a86ff,#1d3fa8)}.sceneB{background:linear-gradient(135deg,#ff7b54,#d6336c)}
+@keyframes dip{0%,15%{opacity:0}35%,45%{opacity:1}65%,100%{opacity:0}}
+.dip .sceneB{animation:swap 4s infinite steps(1)}.dip .ov{position:absolute;inset:0;background:#000;animation:dip 4s infinite}
+@keyframes swap{0%,40%{opacity:0}40.1%,100%{opacity:1}}
+@keyframes wipe{0%,15%{clip-path:inset(0 100% 0 0)}45%,70%{clip-path:inset(0)}100%{clip-path:inset(0 0 0 100%)}}
+.wipe .sceneB{animation:wipe 4s ease-in-out infinite}
+@keyframes pa{0%,15%{transform:none}45%,70%{transform:translateX(-100%)}100%{transform:none}}
+@keyframes pb{0%,15%{transform:translateX(100%)}45%,70%{transform:none}100%{transform:translateX(100%)}}
+.push .sceneA{animation:pa 4s cubic-bezier(.7,0,.3,1) infinite}.push .sceneB{animation:pb 4s cubic-bezier(.7,0,.3,1) infinite}
+@keyframes za{0%,15%{transform:scale(1);opacity:1}40%,70%{transform:scale(6);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes zb{0%,15%{transform:scale(.3);opacity:0}40%,70%{transform:scale(1);opacity:1}100%{transform:scale(.3);opacity:0}}
+.zoomt .sceneA{animation:za 4s cubic-bezier(.6,0,.3,1) infinite}.zoomt .sceneB{animation:zb 4s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes iris{0%,10%{clip-path:circle(0% at 50% 50%)}45%,70%{clip-path:circle(75% at 50% 50%)}100%{clip-path:circle(0% at 50% 50%)}}
+.iris .sceneB{animation:iris 4s ease-in-out infinite}
+@keyframes fl{0%,28%{opacity:0}32%{opacity:1}50%,100%{opacity:0}}
+.flash .ov{position:absolute;inset:0;background:#fff;animation:fl 3s infinite}.flash .sceneB{animation:swap 3s infinite steps(1);animation-name:swap2}
+@keyframes swap2{0%,31%{opacity:0}31.1%,90%{opacity:1}100%{opacity:0}}
+.box{position:absolute;left:30%;top:42%;width:40%;height:30%;border:.5cqw solid #fff5;border-radius:1cqw;display:grid;place-items:center;font-size:4cqw;font-weight:700}
+@keyframes arr{0%,100%{transform:translate(0,0) rotate(-35deg)}50%{transform:translate(2.5cqw,2.5cqw) rotate(-35deg)}}
+@keyframes arrin{0%{opacity:0}15%,100%{opacity:1}}
+.arrow{position:absolute;left:14%;top:14%;font-size:16cqw;line-height:1;color:var(--acc);animation:arr 1s ease-in-out infinite}
+svg.d{position:absolute;inset:0;width:100%;height:100%}
+@keyframes draw{0%,10%{stroke-dashoffset:var(--l)}40%,80%{stroke-dashoffset:0}95%,100%{stroke-dashoffset:var(--l)}}
+.dr{fill:none;stroke:var(--pink);stroke-width:1.2;stroke-linecap:round;stroke-dasharray:var(--l);animation:draw 3.6s ease-in-out infinite}
+.word{font-weight:800;font-size:11cqw;position:relative;display:inline-block}
+@keyframes ul{0%,10%{transform:scaleX(0)}35%,80%{transform:scaleX(1)}95%,100%{transform:scaleX(0);transform-origin:right}}
+.ul{position:relative;display:inline-block;font-weight:800;font-size:9cqw}.ul::after{content:"";position:absolute;left:0;right:0;bottom:-1.2cqw;height:1.2cqw;background:var(--acc2);border-radius:9px;transform-origin:left;animation:ul 3.2s ease-in-out infinite}
+@keyframes mk{0%,10%{background-size:0 100%}40%,85%{background-size:100% 100%}95%,100%{background-size:0 100%}}
+.mk{font-weight:800;font-size:8cqw;color:#111;padding:0 1.5cqw;background:linear-gradient(var(--acc),var(--acc)) no-repeat left/0 100%;animation:mk 3.6s ease-in-out infinite;color:#fff;background-color:transparent}
+@keyframes bdg{0%,8%{transform:scale(0) rotate(-25deg)}18%{transform:scale(1.3) rotate(8deg)}26%,78%{transform:scale(1) rotate(-6deg)}92%,100%{transform:scale(0) rotate(-25deg)}}
+.bdg{position:absolute;right:16%;top:18%;background:var(--pink);font-weight:900;font-size:6cqw;padding:1.2cqw 3cqw;border-radius:99px;animation:bdg 3.2s infinite;box-shadow:0 1cqw 3cqw #0008}
+.bubble{position:absolute;left:38%;top:14%;background:#fff;color:#111;font-weight:700;font-size:4cqw;padding:2cqw 3cqw;border-radius:3cqw 3cqw 3cqw 0;transform-origin:0 100%;animation:bdg 3.6s infinite}
+.fig{position:absolute;left:14%;bottom:12%;font-size:20cqw;line-height:1}
+@property --n{syntax:'<integer>';initial-value:0;inherits:false}
+@keyframes cnt{0%,8%{--n:0}55%,90%{--n:1000000}100%{--n:0}}
+.cnt{font-weight:900;font-size:13cqw;font-variant-numeric:tabular-nums;animation:cnt 4s cubic-bezier(.2,.7,.2,1) infinite;counter-reset:n var(--n);color:var(--acc)}.cnt::after{content:counter(n)}
+.cntw{text-align:center}.cntw small{display:block;font-size:3.4cqw;color:var(--mut);letter-spacing:.2em;margin-top:1cqw}
+@keyframes pb2{0%,8%{width:0}60%,90%{width:100%}100%{width:0}}
+.pbar{width:70%;height:5cqw;background:#fff2;border-radius:9px;overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc));border-radius:9px;animation:pb2 4s cubic-bezier(.4,0,.2,1) infinite}
+.pwrap{width:70%;text-align:left;font-weight:700;font-size:3.6cqw}.pwrap div{margin-bottom:1.5cqw}
+@keyframes bar{0%,6%{transform:scaleY(0)}35%,85%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+.bars{position:absolute;left:18%;right:18%;top:14%;bottom:14%;display:flex;gap:4cqw;align-items:flex-end;border-bottom:.4cqw solid #fff6}
+.bars i{flex:1;background:var(--acc2);border-radius:1cqw 1cqw 0 0;transform-origin:bottom;animation:bar 4s cubic-bezier(.3,1.3,.5,1) infinite;animation-delay:calc(var(--i)*.15s)}.bars i:nth-child(3){background:var(--acc)}
+@keyframes ring{0%,8%{stroke-dashoffset:264}55%,90%{stroke-dashoffset:66}100%{stroke-dashoffset:264}}
+@keyframes pct{0%,8%{--n:0}55%,90%{--n:75}100%{--n:0}}
+.rg{position:relative;width:36cqw;height:36cqw}.rg svg{width:100%;height:100%;transform:rotate(-90deg)}.rg circle{fill:none;stroke-width:8}
+.rg .t{stroke:#fff2}.rg .v{stroke:var(--acc);stroke-linecap:round;stroke-dasharray:264;animation:ring 4s cubic-bezier(.4,0,.2,1) infinite}
+.rg b{position:absolute;inset:0;display:grid;place-items:center;font-size:8cqw;animation:pct 4s cubic-bezier(.4,0,.2,1) infinite;counter-reset:n var(--n)}.rg b::after{content:counter(n) "%"}
+@keyframes cd{0%{opacity:0;transform:scale(2)}8%{opacity:1;transform:scale(1)}28%{opacity:1}33%,100%{opacity:0;transform:scale(.6)}}
+.cd b{position:absolute;font-size:24cqw;font-weight:900;opacity:0;animation:cd 3s infinite;color:var(--acc)}.cd b:nth-child(2){animation-delay:1s;color:var(--acc2)}.cd b:nth-child(3){animation-delay:2s;color:var(--pink)}
+.cd{position:absolute;inset:0;display:grid;place-items:center}
+@keyframes sub1{0%,35%{opacity:1}36%,100%{opacity:0}}
+@keyframes sub2{0%,35%{opacity:0}36%,100%{opacity:1}}
+@keyframes subbtn{0%,35%{background:#e62117;transform:scale(1)}30%{transform:scale(1)}38%{transform:scale(.92)}45%,92%{background:#3a3a3a;transform:scale(1)}100%{background:#e62117}}
+@keyframes cur{0%{transform:translate(20cqw,14cqw);opacity:0}15%{opacity:1}30%,36%{transform:translate(2cqw,1cqw)}40%{transform:translate(2cqw,1cqw) scale(.85)}50%{transform:translate(2cqw,1cqw)}60%{transform:translate(20cqw,14cqw);opacity:0}100%{opacity:0}}
+@keyframes bell{0%,44%{transform:none}48%{transform:rotate(25deg)}52%{transform:rotate(-25deg)}56%{transform:rotate(18deg)}60%{transform:rotate(-12deg)}64%,100%{transform:none}}
+.sbw{display:flex;gap:2.5cqw;align-items:center;position:relative}
+.sbtn{position:relative;font-weight:700;font-size:4cqw;padding:2cqw 4.5cqw;border-radius:99px;animation:subbtn 4s infinite;text-transform:uppercase;letter-spacing:.05em;min-width:30cqw;text-align:center}
+.sbtn span{display:block}.sbtn span+span{position:absolute;inset:0;display:grid;place-items:center}
+.sbtn span:first-child{animation:sub1 4s infinite}.sbtn span+span{animation:sub2 4s infinite}
+.bl{font-size:7cqw;transform-origin:50% 0;animation:bell 4s infinite}
+.cur{position:absolute;left:40%;top:50%;font-size:6cqw;animation:cur 4s infinite;filter:drop-shadow(0 0 1cqw #000)}
+@keyframes lk{0%,15%{transform:scale(1)}22%{transform:scale(1.4) rotate(-15deg)}32%,100%{transform:scale(1)}}
+@keyframes burst{0%,18%{transform:scale(.4);opacity:0}22%{opacity:1}45%,100%{transform:scale(2.2);opacity:0}}
+.lk{position:relative;font-size:18cqw;display:grid;place-items:center}.lk span{animation:lk 2.4s infinite}.lk::before{content:"";position:absolute;width:20cqw;height:20cqw;border:.8cqw solid var(--acc2);border-radius:50%;animation:burst 2.4s infinite}
+.lk::after{content:"1.2K";position:absolute;bottom:-5cqw;font-size:4cqw;font-weight:800;color:var(--acc2);animation:fu2 2.4s infinite}
+@keyframes gradbg{0%{background-position:0 50%}50%{background-position:100% 50%}100%{background-position:0 50%}}
+.gradbg{position:absolute;inset:0;background:linear-gradient(120deg,#ff0f7b,#f89b29,#3a86ff,#8338ec);background-size:300% 300%;animation:gradbg 6s ease infinite}.gradbg+div{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:7cqw;text-shadow:0 .5cqw 2cqw #0006}
+@keyframes flt{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-110cqw);opacity:0}}
+.pt i{position:absolute;bottom:-4cqw;left:calc(var(--x)*1%);width:calc(var(--s)*1cqw);height:calc(var(--s)*1cqw);border-radius:50%;background:var(--c);animation:flt calc(var(--d)*1s) linear infinite;animation-delay:calc(var(--t)*-1s);filter:blur(.2px)}
+@keyframes grid{to{background-position:0 8cqw,8cqw 0}}
+.grd{position:absolute;inset:0;background-image:linear-gradient(#4cc9f044 .3cqw,transparent .3cqw),linear-gradient(90deg,#4cc9f044 .3cqw,transparent .3cqw);background-size:8cqw 8cqw;animation:grid 2s linear infinite}
+.grd+div{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:7cqw}
+@keyframes kb{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.25) translate(-4%,-3%)}}
+.kb{position:absolute;inset:0;animation:kb 5s ease-in-out infinite alternate;background:linear-gradient(#ffb36b 0 45%,#3b5b92 45% 70%,#1d2f4f 70%)}
+.kb i{position:absolute;left:62%;top:14%;width:14cqw;height:14cqw;border-radius:50%;background:#fff3c4}.kb u{position:absolute;left:10%;bottom:30%;width:30cqw;height:20cqw;background:#1d2f4f;clip-path:polygon(0 100%,45% 0,100% 100%)}
+@keyframes sh{0%,40%,100%{transform:none}43%{transform:translate(-3cqw,1cqw) rotate(-1deg)}46%{transform:translate(3cqw,-1.5cqw) rotate(1deg)}49%{transform:translate(-2cqw,-1cqw)}52%{transform:translate(2cqw,1cqw)}55%{transform:translate(-1cqw,0)}58%{transform:none}}
+.sh{animation:sh 3s infinite}
+.pt+div,.kb+div{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:7cqw;text-shadow:0 .5cqw 2cqw #0008}
+</style>
+<style>
+@keyframes bhd{0%{transform:translateX(70cqw)}100%{transform:translateX(-70cqw)}}
+.bhdw{position:absolute;inset:0;display:grid;align-items:center;overflow:hidden}.bhdw b{font-size:20cqw;font-weight:900;white-space:nowrap;color:var(--acc);animation:bhd 4s linear infinite;letter-spacing:-.02em}
+.who{position:absolute;left:50%;bottom:-2%;transform:translateX(-50%);width:26cqw;height:44cqw}.who::before{content:"";position:absolute;left:25%;top:0;width:50%;height:42%;border-radius:50%;background:#222a3d;box-shadow:inset 0 0 0 .5cqw #5b6a94}.who::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52%;border-radius:40% 40% 0 0;background:#222a3d;box-shadow:inset 0 0 0 .5cqw #5b6a94}
+.mine{display:grid;place-items:center;text-align:center;padding:4cqw}.mine b{font-size:5cqw}.mine small{display:block;color:var(--acc2);font-size:3.4cqw;margin-top:1cqw}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:22px 0}
+.panel h2{margin:0 0 6px;font-size:21px}.panel p{color:#cfd3de;margin:6px 0}.panel ol{color:#cfd3de;padding-left:20px}.panel li{margin:4px 0}
+textarea{width:100%;min-height:110px;background:#0b0d12;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:13px/1.5 ui-monospace,monospace}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.btns button{padding:9px 14px}
+.pri{background:var(--acc);color:#111;border:0;border-radius:10px;font-weight:700}
+.note{font-size:14px;color:var(--mut)}
+.src{color:var(--acc2);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>Motion Graphics <span>Library</span></h1>
+<p class="sub">Not sure what a motion graphic is called? Look here. Pick one you like, press <b>Copy prompt for Claude</b>, and paste it into your chat.</p>
+</header>
+<div class="bar">
+<div class="search"><input id="q" type="search" placeholder="Search: title, arrow, subscribe, zoom…" autocomplete="off"><button class="ghost" id="pause" aria-pressed="false">⏸ Pause</button></div>
+<div class="row" id="moments"></div>
+<div class="row" id="cats"></div>
+</div>
+<main>
+<div class="count" id="count"></div>
+<div class="grid" id="grid"></div>
+<div class="tip"><b>How to describe a motion to Claude:</b> say <i>what</i> it is (use the name here), <i>where</i> in the frame (see the small yellow map), <i>when</i> (which second), and <i>your words</i>. The copied prompt already has this shape. Just fill in the brackets.</div>
+</main>
+<dialog id="dlg"><p>Copy this and paste it to Claude:</p><pre id="dtxt"></pre><button class="ghost" style="padding:8px 14px" onclick="dlg.close()">Close</button></dialog>
+
+<main style="padding-top:0">
+<section class="panel" id="notes"><h2>📝 Style notes from studied videos</h2>
+<p><b>Video 1:</b> "10 GitHub Repos That Level Up HyperFrames Videos" (YouTube Short, 1 minute 35 seconds, tall 9:16 picture). <a class="src" href="https://www.youtube.com/shorts/Dx6c5isxnN0" target="_blank" rel="noopener">Open video</a></p>
+<ul style="color:#cfd3de;padding-left:20px;margin:6px 0">
+<li><b>Hook:</b> 7 seconds. The title builds line by line on top of a dark, blurred wall of screenshots. A small line at the bottom says "We read the code of every one."</li>
+<li><b>Pacing:</b> 10 items, about 8 seconds each. Something new happens every 2 to 3 seconds (a tag, a text change, a new number), so the screen never sits still.</li>
+<li><b>Same template for every item:</b> number label, name, one-line description, demo window, tags, facts line. Only the glow color changes.</li>
+<li><b>Look:</b> dark navy background, soft purple and blue glow, very bold white titles, small mono-style labels, one lime accent color.</li>
+<li><b>How I checked:</b> I looked at frames every second for the first 15 seconds, then about every 4 seconds. I did not hear the sound, so sound effects are not listed. Very short effects between those frames may be missing.</li>
+</ul>
+<p class="note">Items from this video are in the library under <b>My finds</b>.</p></section>
+<section class="panel" id="analyze">
+<h2>🔍 Learn from another video</h2>
+<p>Saw a YouTube video with editing you love? Claude can study its <b>style</b> (not its topic) and add what it finds to this library.</p>
+<ol>
+<li>Copy the request below and send it to Claude in chat. Put the video link in the brackets.</li>
+<li>Claude goes through the video step by step and sends you a block of JSON.</li>
+<li>Paste that JSON here and press <b>Add to My finds</b>. New items appear in the library with a <span class="src">My finds</span> tag.</li>
+</ol>
+<p class="note">Honest note: this page cannot open videos by itself. Claude does the watching in chat. If Claude cannot open the link, upload the video file or a screen recording to the chat. Claude will then cut it into frames and study them.</p>
+<div class="btns"><button class="pri" id="cpA">Copy video analysis request</button><button class="ghost" id="showA">Show it</button></div>
+<h3 style="margin:16px 0 4px;font-size:16px">Paste Claude's result here</h3>
+<textarea id="imp" placeholder='[{"name":"…","cat":"Text","moments":["Make a point"],"pos":"center","len":"2 seconds","desc":"…","when":"…","details":["…"],"time":"0:42","url":"https://youtu.be/…"}]'></textarea>
+<div class="btns"><button class="pri" id="add">Add to My finds</button><button class="ghost" id="clr">Remove all My finds</button><span class="note" id="impmsg"></span></div>
+</section>
+</main>
+<script>
+const MOMENTS=["Start of video","Introduce someone","Make a point","Show numbers","Change scene","Ask to subscribe","End of video","Add mood"];
+const CATS=["Text","Titles","Transitions","Callouts","Numbers","Social","Background","Camera"];
+const ZONES={center:[25,35,50,30],"lower-left":[4,62,50,24],"lower-center":[20,70,60,20],top:[10,8,80,22],full:[0,0,100,100],"corner":[70,60,26,32],"top-corner":[66,8,30,24],"behind":[10,15,80,60],"point":[20,20,60,60]};
+const ZTXT={center:"Middle of the screen","lower-left":"Bottom left, above the safe edge","lower-center":"Bottom middle",top:"Top of the screen",full:"Covers the whole frame",corner:"Bottom right corner","top-corner":"Top right corner",behind:"Behind the main person or object (needs the person cut out as a separate layer)",point:"Next to the thing you want people to look at"};
+const I=(n,c,m,pos,len,desc,when,det,html,cls)=>({id:n.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name:n,cat:c,moments:m,pos,len,desc,when,details:det,html,cls:cls||""});
+const wd=s=>s.split(" ").map((w,i)=>`<b style="--i:${i}">${w}</b>`).join("");
+const lt=s=>[...s].map((l,i)=>`<b style="--i:${i}">${l==" "?"&nbsp;":l}</b>`).join("");
+const pts=()=>{let h="";const cs=["#ffcc33","#4cc9f0","#f72585","#fff"];for(let i=0;i<18;i++){h+=`<i style="--x:${(i*37)%100};--s:${1+(i*7)%4};--d:${4+(i*3)%5};--t:${(i*5)%7};--c:${cs[i%4]}"></i>`}return h};
+const TXT=["Text","Words appear and move on screen"];
+const ITEMS=[
+I("Typewriter","Text",["Start of video","Make a point"],"center","2 to 4 seconds","Letters appear one by one, like someone typing, with a blinking line at the end.","Open a story, show a quote, or reveal a secret slowly.",["Exact text","Speed (letters per second)","Font style (code look or normal)","Does it delete at the end?"],`<div class="c"><div class="tw"><span>Hello, friends!</span></div></div>`),
+I("Fade up text","Text",["Start of video","Make a point"],"center","2 seconds","Text floats up a little while it fades in. Clean and calm.","Main title, a key sentence, or a quote.",["Exact text and which words get a color","Direction (up or down)","How long it stays on screen"],`<div class="c"><div class="big fu"><b>Big</b><b>Idea</b></div></div>`),
+I("Word by word pop","Text",["Make a point","Start of video"],"center","2 to 3 seconds","Each word jumps in with a small bounce, timed to your voice.","Match fast speech. Great for hooks and key phrases.",["Sentence","Time each word should appear (or 'match my voice')","Which words get a color or bigger size"],`<div class="c"><div class="big wp" style="font-size:9cqw">${wd("Watch this now")}</div></div>`),
+I("Glitch text","Text",["Start of video","Add mood"],"center","1 to 2 seconds","Text shakes and splits into red and blue copies for a moment, like a broken screen.","Tech, gaming, scary or shocking moments.",["Text","How strong the shake is","How often it glitches"],`<div class="c"><div class="big gl" data-t="ERROR">ERROR</div></div>`),
+I("Neon glow","Text",["Add mood","Start of video"],"center","Loops","Text glows like a neon sign and flickers a little.","Night, music, gaming or city videos.",["Text","Glow color","Flicker: none, light or strong"],`<div class="c"><div class="big neon">NIGHT</div></div>`),
+I("Bouncy letters","Text",["Add mood","Make a point"],"center","2 seconds","Letters hop up and down one after another, like a wave.","Fun, kids, cooking or friendly topics.",["Text","Wave speed","Colors"],`<div class="c"><div class="big bn">${lt("HAPPY")}</div></div>`),
+I("Text reveal from a line","Text",["Start of video","Make a point"],"center","2 seconds","Text slides up from behind an invisible line, then a thin line draws under it.","Clean, modern titles and section names.",["Text","Line color","Slide direction"],`<div class="c"><div><div class="big rv" style="text-align:center"><span>Reveal</span></div><div class="rvl"></div></div></div>`),
+I("Text behind the person","Text",["Make a point","Start of video"],"behind","3 to 6 seconds","Big words fly across the screen behind the speaker. The person stays in front of the words, so it looks 3D.","Intro hook, a big keyword while you talk, or a trailer feel.",["Text and its size","Direction and speed (for example, right to left, 4 seconds)","Start and end time in the clip","Layers: the person must be cut out (use 'remove background' or a mask)","Text color and any outline or shadow"],`<div class="bhdw"><b>BEHIND</b></div><div class="who"></div>`),
+I("Lower third","Titles",["Introduce someone"],"lower-left","4 seconds","A bar slides in at the bottom left with a name and a small job title, then slides out.","The first time a person speaks, or to name a place or a product.",["Name","Small line under the name","Colors and bar style","Time in and time out"],`<div class="lt"><i></i><div><b>Alex Rivera</b><small>FOUNDER</small></div></div>`),
+I("Title card with line","Titles",["Start of video","Change scene"],"center","3 to 4 seconds","A big title appears, a line grows under it, and a small subtitle fades in.","Video title or the start of a big part.",["Title","Subtitle","Line color","Background (plain, image or video)"],`<div class="c tl"><div><div class="big">TITLE</div><div class="ln"></div><small>SUBTITLE HERE</small></div></div>`),
+I("Split title","Titles",["Start of video","Change scene"],"center","2 to 3 seconds","Two lines of text slide in from opposite sides and meet in the middle.","Strong, fast intros and versus videos.",["Line 1 text","Line 2 text","Colors","Speed"],`<div class="c"><div class="big sp"><div>FAST</div><div>FUTURE</div></div></div>`),
+I("Chapter number","Titles",["Change scene"],"center","3 seconds","A big outlined number pops in with the chapter name next to it.","Start of each part in a list or tutorial video.",["Number","Chapter name","Outline color"],`<div class="c"><div class="chp"><div class="n">01</div><div><small>PART</small><b>The Basics</b></div></div></div>`),
+I("Dip to black","Transitions",["Change scene","End of video"],"full","1 second","The screen fades to black and then fades into the next scene.","Time passing, a calm ending, or a serious change.",["Fade length","Hold on black? (how long)","Color (black or white)"],`<div class="sceneA">Scene 1</div><div class="sceneB dip">Scene 2</div><div class="ov"></div>`,"dip"),
+I("Wipe","Transitions",["Change scene"],"full","0.5 to 1 second","The next scene is pushed in like a curtain moving across the screen.","Moving between topics in a neat way.",["Direction","Speed","Edge: sharp or soft"],`<div class="sceneA">Scene 1</div><div class="sceneB">Scene 2</div>`,"wipe"),
+I("Slide push","Transitions",["Change scene"],"full","0.5 second","Both scenes slide together, the old one out and the new one in.","Fast, modern scene changes.",["Direction","Speed and easing (slow end looks smooth)"],`<div class="sceneA">Scene 1</div><div class="sceneB">Scene 2</div>`,"push"),
+I("Zoom transition","Transitions",["Change scene"],"full","0.5 to 1 second","The first scene zooms in very fast and the next scene zooms out into place.","Energy, jumping into a new place, vlogs.",["Zoom speed","Add motion blur? yes or no","Which point to zoom into"],`<div class="sceneA">Scene 1</div><div class="sceneB">Scene 2</div>`,"zoomt"),
+I("Circle iris","Transitions",["Change scene"],"full","1 second","A circle opens (or closes) from the middle to show the next scene.","Playful, cartoon or retro style.",["Open or close","Center point","Speed"],`<div class="sceneA">Scene 1</div><div class="sceneB">Scene 2</div>`,"iris"),
+I("Flash cut","Transitions",["Change scene","Make a point"],"full","0.2 second","A quick white flash covers the cut between two scenes.","Big hits, beat drops, shock moments.",["Flash color","Flash length","Sound to match (whoosh or hit)"],`<div class="sceneA">Scene 1</div><div class="sceneB">Scene 2</div><div class="ov"></div>`,"flash"),
+I("Pointing arrow","Callouts",["Make a point"],"point","2 to 4 seconds","An arrow bounces and points to something on the screen.","Show where to look: a button, a part of a picture.",["Where it points (in words or pixels)","Arrow style and color","Start and end time"],`<div class="box">Look here</div><div class="arrow">➜</div>`),
+I("Draw a circle","Callouts",["Make a point"],"point","1.5 seconds","A hand-drawn circle draws itself around a word or thing.","Highlight one important thing.",["What to circle","Color and line thickness","Draw speed"],`<div class="c"><div class="word">LOOK</div></div><svg class="d" viewBox="0 0 160 90"><path class="dr" style="--l:330" pathLength="330" d="M112 28C100 12 52 12 44 34C38 56 70 72 104 64C128 58 124 36 98 24"/></svg>`),
+I("Underline draw","Callouts",["Make a point"],"center","1 second","A line draws itself under important words.","Stress one word in a sentence.",["The word","Line color and style (straight, wavy)","Time to appear"],`<div class="c"><div class="ul">Important</div></div>`),
+I("Marker highlight","Callouts",["Make a point"],"center","1.5 seconds","A yellow highlighter swipes across text, like marking a book.","Show key words in notes, lists and quotes.",["Text to highlight","Marker color","Swipe speed"],`<div class="c"><div class="mk" style="color:#111">Key word</div></div>`),
+I("Pop badge","Callouts",["Make a point","Ask to subscribe"],"top-corner","2 to 3 seconds","A small round tag pops in with a bounce and a tilt, like 'NEW!' or 'FREE'.","Mark an offer, a new thing or a big claim.",["Badge text","Color","Where it sits"],`<div class="bdg">NEW!</div>`),
+I("Speech bubble","Callouts",["Make a point","Introduce someone"],"point","2 to 3 seconds","A comic speech bubble pops up near a person or thing with a short line.","Jokes, thoughts, and quick comments.",["Bubble text","Which side of the person","Time in and out"],`<div class="fig">🙂</div><div class="bubble">Wait, what?</div>`),
+I("Number counter","Numbers",["Show numbers"],"center","2 to 3 seconds","A number counts up fast and slows down at the end.","Views, money, scores, any big number.",["Start and end number","Unit or symbol","Duration","Color"],`<div class="c cntw"><div><div class="cnt"></div><small>VIEWS</small></div></div>`),
+I("Progress bar","Numbers",["Show numbers","Make a point"],"lower-center","3 seconds","A bar fills from empty to full. Good for steps and loading.","Show how much is done, or build waiting feeling.",["Label","Target percent","Colors","Duration"],`<div class="c"><div class="pwrap"><div>Loading…</div><div class="pbar"><i></i></div></div></div>`),
+I("Growing bar chart","Numbers",["Show numbers"],"center","3 seconds","Bars grow up from the bottom one by one to compare values.","Comparing results, sales or ranks.",["Labels and values","Which bar is the winner (different color)","Order and speed"],`<div class="bars"><i style="--i:0;height:40%"></i><i style="--i:1;height:65%"></i><i style="--i:2;height:90%"></i><i style="--i:3;height:55%"></i></div>`),
+I("Ring percent","Numbers",["Show numbers"],"center","2 to 3 seconds","A circle fills up while the percent number counts up in the middle.","One strong stat, like '75% of people…'.",["Percent","Label under it","Ring color"],`<div class="c"><div class="rg"><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="42"/><circle class="v" cx="50" cy="50" r="42" pathLength="264" style="stroke-dasharray:264"/></svg><b></b></div></div>`),
+I("Countdown 3-2-1","Numbers",["Start of video","Change scene"],"center","3 seconds","Big numbers pop in one at a time: 3, 2, 1.","Before a reveal, a challenge or a start.",["Start number","Seconds per number","Sound for each beat"],`<div class="cd"><b>3</b><b>2</b><b>1</b></div>`),
+I("Subscribe button click","Social",["Ask to subscribe","End of video"],"lower-center","3 to 4 seconds","A red Subscribe button gets clicked by a pointer, turns gray, and a bell rings.","Middle or end of a video when you ask people to subscribe.",["Your channel name (if shown)","Position on screen","Style: flat or 3D","Sound: click and ding"],`<div class="c"><div class="sbw"><div class="sbtn"><span>Subscribe</span><span>Subscribed</span></div><div class="bl">🔔</div></div></div><div class="cur">👆</div>`),
+I("Like button pop","Social",["Ask to subscribe","Make a point"],"corner","2 seconds","A thumbs up jumps, a ring bursts out, and the like count goes up.","Remind people to like, near the end of a good part.",["Position","Count shown","Sound"],`<div class="c"><div class="lk"><span>👍</span></div></div>`),
+I("Gradient flow","Background",["Add mood","Start of video"],"full","Loops","Soft colors slowly move and mix behind your text.","Behind titles, quotes or when there is no footage.",["2 to 4 colors","Speed","Soft or high contrast"],`<div class="gradbg"></div><div>Colorful</div>`),
+I("Floating particles","Background",["Add mood","Start of video"],"full","Loops","Small dots float upwards slowly, like dust or bubbles.","Calm, dreamy or magic feeling.",["Dot size and color","Direction and speed","How many"],`<div class="pt">${pts()}</div><div>Dreamy</div>`),
+I("Moving grid","Background",["Add mood","Start of video"],"full","Loops","A thin grid slides past slowly. Looks like tech and data.","Tech, coding, AI and science videos.",["Grid color","Speed and direction","Flat or 3D tilt"],`<div class="grd"></div><div>TECH</div>`),
+I("Slow zoom (Ken Burns)","Camera",["Add mood","Make a point"],"full","5 to 10 seconds","A still picture or clip slowly zooms in or drifts, so it never feels stuck.","Photos, long talking parts, and old pictures.",["Zoom in or out","How much (for example 120%)","Which point to move toward"],`<div class="kb"><i></i><u></u></div><div></div>`),
+I("Screen shake","Camera",["Make a point"],"full","0.5 second","The whole picture shakes for a moment, like a hit.","Impact: a drop, a bang, or a big reveal.",["Strength","Length","Sound hit to match"],`<div class="sh sceneA" style="position:absolute;inset:0"><b>BOOM</b></div>`)
+];
+const STUDIED=[{"name": "Title lines build up", "cat": "Titles", "moments": ["Start of video"], "pos": "top", "len": "5 to 6 seconds", "desc": "A big bold title appears one line at a time as the voice says it. Line 1 pops in, then line 2, then line 3. The key word is in a bright lime color.", "when": "The first 5 seconds of a list or 'top 10' video.", "details": ["Each line of text (one per spoken phrase)", "Which word gets the accent color", "Time each line appears (match the voice)", "Font: very bold, all capitals, white"], "time": "0:01", "url": "https://www.youtube.com/shorts/Dx6c5isxnN0"}, {"name": "Wavy word entrance", "cat": "Text", "moments": ["Start of video", "Make a point"], "pos": "center", "len": "1 second", "desc": "One key word arrives bent along a wave, like a flag, and then settles flat on the line.", "when": "Give the most important word of the title extra energy.", "details": ["The word", "Wave strength", "Time to settle flat", "Accent color"], "time": "0:03", "url": "https://www.youtube.com/shorts/Dx6c5isxnN0"}, {"name": "Floating screenshot wall", "cat": "Background", "moments": ["Start of video", "Add mood"], "pos": "full", "len": "6 to 8 seconds", "desc": "A tilted 3D wall of app screenshots drifts across behind the title. It is dark and blurred so the title stays easy to read, and it fades as the title finishes.", "when": "Show what the video is about without a voice line. Good for tech and software topics.", "details": ["The screenshots or images to use", "Direction of the drift", "Blur and darkness amount", "When it fades out"], "time": "0:01", "url": "https://www.youtube.com/shorts/Dx6c5isxnN0"}, {"name": "Code texture background", "cat": "Background", "moments": ["Add mood"], "pos": "full", "len": "Whole video", "desc": "Very faint lines of code text sit on a dark blue and purple background. They are almost invisible, only a feeling of 'tech'.", "when": "A base layer under every scene of a coding or tech video.", "details": ["Background colors", "How faint the text is (about 5 percent)", "Moving or still"], "time": "0:05", "url": "https://www.youtube.com/shorts/Dx6c5isxnN0"}, {"name": "Numbered item header", "cat": "Titles", "moments": ["Change scene", "Introduce someone"], "pos": "top", "len": "8 seconds, repeated", "desc": "Every item in a list starts the same way: a small label like '01 / 10 MOTION FRAGMENTS', then a small grey author name, then the item name in big bold white, then one line of description. The same layout repeats for each item so viewers know where to look.", "when": "Each item in a top-10 or list video.", "details": ["Item number and total", "Category label", "Item name", "One-line description", "Same position and timing for every item"], "time": "0:08", "url": "https://www.youtube.com/shorts/Dx6c5isxnN0"}, {"name": "Glowing demo window", "cat": "Callouts", "moments": ["Make a point"], "pos": "center", "len": "8 seconds, repeated", "desc": "A rounded window shows a demo of the item. A soft colored glow shines around it, and the glow color is different for each item (blue, orange, purple, pink).", "when": "Show an example or screen recording for each point.", "details": ["The demo clip or picture", "Glow color for each item", "Corner roundness", "Window size (about 80 percent of the width)"], "time": "0:08", "url": "https://www.youtube.com/shorts/Dx6c5isxnN0"}, {"name": "Tag chips pop in", "cat": "Callouts", "moments": ["Make a point"], "pos": "lower-center", "len": "3 to 6 seconds", "desc": "Small rounded labels appear one after another under the demo. The newest one is highlighted so the eye follows it.", "when": "Show features or topics of an item, one at a time.", "details": ["Label words (2 to 4)", "Delay between each (about 1 second)", "Highlight color for the newest"], "time": "0:11", "url": "https://www.youtube.com/shorts/Dx6c5isxnN0"}, {"name": "Footer facts line", "cat": "Titles", "moments": ["Make a point"], "pos": "lower-center", "len": "Stays until the next item", "desc": "Small text near the bottom shows a star count, a license and the web address. It fades in a second after the demo starts.", "when": "Credit the source and give viewers a place to look it up.", "details": ["Star count or other fact", "Address text", "Small mono font", "Time to appear"], "time": "0:09", "url": "https://www.youtube.com/shorts/Dx6c5isxnN0"}, {"name": "Word swap with strike-through", "cat": "Text", "moments": ["Make a point"], "pos": "center", "len": "3 to 4 seconds", "desc": "Big words stack up one by one (BRIEF, BUILD, RENDER), then a last word (GUESS) appears and a line crosses it out.", "when": "Show a process or a wrong way next to the right way.", "details": ["List of words", "Which word gets crossed out", "Timing of each word"], "time": "0:10", "url": "https://www.youtube.com/shorts/Dx6c5isxnN0"}, {"name": "Whip pan blur text", "cat": "Text", "moments": ["Change scene", "Make a point"], "pos": "center", "len": "1 second", "desc": "Text smears sideways with motion blur like a fast camera turn, then snaps sharp. Used for words like WHIP PAN and NEXT SHOT.", "when": "Show speed or a fast change of idea.", "details": ["Text", "Direction", "Blur amount", "Sound: whoosh"], "time": "0:13", "url": "https://www.youtube.com/shorts/Dx6c5isxnN0"}, {"name": "Big number counter in a chart panel", "cat": "Numbers", "moments": ["Show numbers"], "pos": "center", "len": "3 seconds", "desc": "Inside a dark dashboard panel, an orange number counts from 0 up to a big number (1,136,885) while small bars grow beside it.", "when": "Prove a point with a big stat.", "details": ["Final number", "Panel colors", "Count time", "Chart bars to show"], "time": "1:01", "url": "https://www.youtube.com/shorts/Dx6c5isxnN0"}, {"name": "Blur zoom item change", "cat": "Transitions", "moments": ["Change scene"], "pos": "full", "len": "About 1 second", "desc": "At the end of an item, the picture blurs and zooms in with a glow, and then the next item fades up from the blur.", "when": "Move between items of a list without a hard cut.", "details": ["Blur amount", "Zoom amount", "Glow color", "Sound: soft whoosh"], "time": "0:17", "url": "https://www.youtube.com/shorts/Dx6c5isxnN0"}];
+let MINE=[];try{MINE=JSON.parse(localStorage.getItem("mgl-mine")||"[]")}catch(e){}
+const S={m:null,c:null,q:""};
+const $=id=>document.getElementById(id);
+function promptFor(it){
+ const z=ZTXT[it.pos]||it.posText||"[say where on the screen]";
+ const det=(it.details||[]).map(d=>"- "+d+": [your answer]").join("\n");
+ return `Make a "${it.name}" motion graphic for my video.
+
+What it looks like: ${it.desc}
+Where in the frame: ${z}
+How long: about ${it.len}
+Use it when: ${it.when}
+
+Please ask me for anything missing. These are the details I should give you:
+${det}
+
+Make it for: [my editor, for example CapCut, Premiere, After Effects, DaVinci, or "a transparent video I can drop on top"]
+Video size and speed: [for example 1920x1080, 30 fps]${it.url?`\n\nI saw this in: ${it.url}${it.time?" at "+it.time:""}`:""}`;
+}
+function mapHTML(pos){const z=ZONES[pos]||ZONES.center;return `<div class="map"><i style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%"></i></div>`}
+function allItems(){return STUDIED.map(x=>({...x,mine:1,id:"s-"+x.name})).concat(MINE.map(x=>({...x,mine:1,id:"m-"+x.name}))).concat(ITEMS)}
+function stageFor(it){
+ if(it.mine)return `<div class="stage"><div class="mine c"><div><b>${esc(it.name)}</b><small>${esc(it.time?("From video at "+it.time):"From a video you studied")}</small></div></div></div>`;
+ return `<div class="stage ${it.cls}">${it.html}</div>`}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function render(){
+ const q=S.q.toLowerCase().trim();
+ const list=allItems().filter(it=>(!S.m||(it.moments||[]).includes(S.m))&&(!S.c||(it.mine?"My finds":it.cat)===S.c||(S.c!=="My finds"&&it.cat===S.c))&&(!q||[it.name,it.cat,it.desc,it.when,(it.moments||[]).join(" ")].join(" ").toLowerCase().includes(q)));
+ $("count").textContent=list.length+" motion graphic"+(list.length==1?"":"s");
+ $("grid").innerHTML=list.length?list.map(it=>`<article class="card"><div>${stageFor(it)}</div><div class="info"><div class="cat">${it.mine?"My finds · ":""}${esc(it.cat)}</div><h3>${esc(it.name)}</h3><p>${esc(it.desc)}</p><p><em>Use it:</em> ${esc(it.when)}</p><div class="meta">${mapHTML(it.pos)}<small>Where: ${esc((ZTXT[it.pos]||it.pos||"").split(" (")[0])}<br>Length: ${esc(it.len)}</small></div>${it.url?`<p class="src">Source: ${esc(it.url)}</p>`:""}<button class="copy" data-id="${esc(it.id)}">Copy prompt for Claude</button></div></article>`).join(""):`<div class="empty">Nothing found. Try another word or clear the filters.</div>`;
+}
+function chips(el,arr,key,extra){el.innerHTML="<b>"+(key=="m"?"When":"Type")+"</b>";const mk=(t,v)=>{const b=document.createElement("button");b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",S[key]===v);b.onclick=()=>{S[key]=v;[...el.querySelectorAll(".chip")].forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");render()};el.appendChild(b)};mk("All",null);arr.forEach(a=>mk(a,a))}
+chips($("moments"),MOMENTS,"m");
+function cats(){chips($("cats"),CATS.concat(["My finds"]),"c")}
+cats();
+$("q").oninput=e=>{S.q=e.target.value;render()};
+$("pause").onclick=e=>{const p=document.body.classList.toggle("paused");e.target.setAttribute("aria-pressed",p);e.target.textContent=p?"▶ Play":"⏸ Pause"};
+async function copy(t,btn){
+ try{await navigator.clipboard.writeText(t);if(btn){const o=btn.textContent;btn.classList.add("ok");btn.textContent="Copied ✓";setTimeout(()=>{btn.classList.remove("ok");btn.textContent=o},1400)}}
+ catch(e){$("dtxt").textContent=t;$("dlg").showModal()}}
+$("grid").onclick=e=>{const b=e.target.closest(".copy");if(!b)return;const it=allItems().find(x=>x.id===b.dataset.id);if(it)copy(promptFor(it),b)};
+const ANALYZE=`Here is a YouTube video whose EDITING STYLE I like: [paste the video link here]
+
+Study how it is edited, not what it is about. Go through the video step by step (look at a frame every 1 to 2 seconds, and at every cut). Find:
+1. Every motion graphic: text animations, lower thirds, callouts, counters, subscribe prompts, backgrounds.
+2. Every transition and camera move (zooms, shakes, wipes, flashes).
+3. The pacing: average shot length, cuts per minute, and how the first 5 seconds hook the viewer.
+4. Small tricks: sound effects on cuts, text placed behind the speaker, speed ramps, captions style.
+
+For each one, give: a name, the time it appears, where in the frame, how long, how it moves (start, middle, end), layers, speed and easing, and the details I must give you to recreate it.
+
+Then return everything as JSON so I can paste it into my Motion Graphics Library ("My finds"). Use this format, one object per item:
+[{"name":"","cat":"Text | Titles | Transitions | Callouts | Numbers | Social | Background | Camera","moments":["Start of video"],"pos":"center | lower-left | lower-center | top | full | corner | top-corner | behind | point","len":"2 seconds","desc":"what it looks like, in simple words","when":"when to use it","details":["detail I must give to recreate it"],"time":"0:42","url":"the video link"}]
+
+If you cannot open the link, tell me, and I will upload the video file instead.`;
+$("cpA").onclick=e=>copy(ANALYZE,e.target);
+$("showA").onclick=()=>{$("dtxt").textContent=ANALYZE;$("dlg").showModal()};
+$("add").onclick=()=>{
+ const m=$("impmsg");let d;
+ try{d=JSON.parse($("imp").value.trim().replace(/^```(json)?|```$/g,""))}catch(e){m.textContent="That is not valid JSON. Paste exactly what Claude sent.";return}
+ if(!Array.isArray(d))d=[d];
+ const ok=d.filter(x=>x&&typeof x.name==="string"&&x.name).map(x=>({name:x.name.slice(0,80),cat:CATS.includes(x.cat)?x.cat:"Text",moments:(x.moments||[]).filter(y=>MOMENTS.includes(y)),pos:ZONES[x.pos]?x.pos:"center",len:String(x.len||"a few seconds").slice(0,40),desc:String(x.desc||"").slice(0,400),when:String(x.when||"").slice(0,300),details:(Array.isArray(x.details)?x.details:[]).map(String).slice(0,10),time:String(x.time||"").slice(0,12),url:/^https?:\/\//.test(x.url||"")?String(x.url).slice(0,120):""}));
+ if(!ok.length){m.textContent="No items found in that text.";return}
+ MINE=MINE.filter(a=>!ok.some(b=>b.name===a.name)).concat(ok);
+ try{localStorage.setItem("mgl-mine",JSON.stringify(MINE))}catch(e){}
+ $("imp").value="";m.textContent=ok.length+" added. Open the 'My finds' filter.";cats();render()};
+$("clr").onclick=()=>{MINE=[];try{localStorage.removeItem("mgl-mine")}catch(e){}S.c=null;cats();render();$("impmsg").textContent="Cleared."};
+render();
+</script>
+</body></html>
